@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>YourBookSpace</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #f4f4f4;
+      text-align: center;
+    }
+
+    .page {
+      display: none;
+      padding: 50px;
+    }
+
+    .active {
+      display: block;
+    }
+
+    button {
+      padding: 12px 25px;
+      margin: 10px;
+      border: none;
+      background: #3498db;
+      color: white;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+
+    input, textarea {
+      width: 60%;
+      padding: 10px;
+      margin: 10px;
+    }
+
+    textarea {
+      height: 120px;
+    }
+
+    .book {
+      background: white;
+      margin: 15px auto;
+      padding: 15px;
+      width: 60%;
+      border-radius: 10px;
+      text-align: left;
+    }
+  </style>
+</head>
+
+<body>
+
+<!-- HOME PAGE -->
+<div id="home" class="page active">
+  <h1>📚 Welcome to YourBookSpace</h1>
+  <p>A simple web where you can publish and read books</p>
+
+  <button onclick="goTo('app')">Start</button>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" class="page">
+
+  <h1>📖 YourBookSpace</h1>
+
+  <button onclick="goTo('home')">🏠 Home</button>
+
+  <h2>✍️ Publish Book</h2>
+
+  <input id="title" placeholder="Book Title"><br>
+  <input id="author" placeholder="Author"><br>
+  <textarea id="content" placeholder="Write your book..."></textarea><br>
+
+  <button onclick="publishBook()">Publish</button>
+
+  <hr>
+
+  <h2>📚 Library</h2>
+  <div id="library"></div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, orderBy, query } 
+from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBkt5eZW8OZqhEpfUZz2QJ7Zzo0r9Ayyik",
+  authDomain: "yourbookspace-73380.firebaseapp.com",
+  projectId: "yourbookspace-73380",
+  storageBucket: "yourbookspace-73380.firebasestorage.app",
+  messagingSenderId: "464647110150",
+  appId: "1:464647110150:web:bb6c2c0a4fc94291a7cd87"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// navigation
+window.goTo = function(page) {
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(page).classList.add("active");
+};
+
+// publish
+window.publishBook = async function () {
+  const title = document.getElementById("title").value;
+  const author = document.getElementById("author").value;
+  const content = document.getElementById("content").value;
+
+  if (!title || !author || !content) {
+    alert("Fill all fields");
+    return;
+  }
+
+  await addDoc(collection(db, "books"), {
+    title,
+    author,
+    content,
+    created: new Date()
+  });
+
+  loadBooks();
+};
+
+// load books
+async function loadBooks() {
+  const q = query(collection(db, "books"), orderBy("created", "desc"));
+  const snapshot = await getDocs(q);
+
+  const library = document.getElementById("library");
+  library.innerHTML = "";
+
+  snapshot.forEach(doc => {
+    const b = doc.data();
+
+    library.innerHTML += `
+      <div class="book">
+        <h3>${b.title}</h3>
+        <p><b>${b.author}</b></p>
+        <p>${b.content}</p>
+      </div>
+    `;
+  });
+}
+
+loadBooks();
+</script>
+
+</body>
+</html>
